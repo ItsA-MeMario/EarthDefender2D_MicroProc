@@ -19,9 +19,11 @@ void printNumber(uint16_t Number, uint16_t x, uint16_t y, uint16_t ForeColour, u
 void printNumberX2(uint16_t Number, uint16_t x, uint16_t y, uint16_t ForeColour, uint16_t BackColour);
 uint16_t RGBToWord(uint16_t R, uint16_t G, uint16_t B);
 
-
+void putImageScaled(uint16_t x, uint16_t y, uint16_t width, uint16_t height, const uint16_t *Image, uint16_t scale);
+void putEnemyImage(uint16_t x, uint16_t y, uint16_t width, uint16_t height, const uint16_t *Image, uint16_t index);
+/*
 void putImageScaled2(int16_t x, int16_t y, uint16_t w, uint16_t h, const uint16_t *Image, uint8_t scale);
-void putImageX2test(uint16_t x_start, uint16_t y_start, uint16_t width, uint16_t height, const uint16_t *Image);
+void putImageX2test(uint16_t x, uint16_t y, uint16_t width, uint16_t height, const uint16_t *Image, int hOrientation, int vOrientation);
 void putImageTest(uint16_t x, uint16_t y, uint16_t width, uint16_t height, const uint16_t *Image);
-
+*/
 #endif

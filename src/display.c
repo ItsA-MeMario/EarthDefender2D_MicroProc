@@ -1,6 +1,7 @@
 //#include <stm32f031x6.h>
 #include "font5x7.h"
 #include "display.h"
+#include "variables.h"
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 160
 
@@ -199,6 +200,7 @@ uint16_t transferSPI16(uint16_t data)
 	
     return (uint16_t)ReturnValue;
 }
+
 void command(uint8_t cmd)
 {
 	DCLow();
@@ -636,56 +638,60 @@ uint32_t mystrlen(const char *s)
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-
-
-void putImageTest(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *Image)
+//Eartly Version of putImage scaled
+/*void putImageX2(uint16_t x, uint16_t y, uint16_t width, uint16_t height, const uint16_t *Image)
 {
     uint16_t Colour;
-	uint32_t offset = 0;
-    openAperture(x, y, x + w - 1, y + h - 1);
-    DCHigh();
-    for (y = 0; y < h; y++)
-    {
-        offset=y*w;
-        for (x = 0; x < w; x++)
-        {
-                Colour = Image[offset+x];
-                transferSPI16(Colour);
-        }
-    }
-}
 
-
-
-void putImageX2test(uint16_t x_start, uint16_t y_start, uint16_t width, uint16_t height, const uint16_t *Image)
-{
-    uint16_t Colour;
-    width = width + x_start;
-    height = height + y_start;
     // Adjust aperture to double width and height
-    openAperture(x_start, y_start, x_start + (width * 3) - 1, y_start + (height * 3) - 1);
+    openAperture(x, y, x + (width * 2) - 1, y + (height * 2) - 1);
     DCHigh();
 
-    // Standard drawing loop (equivalent to hOrientation=0, vOrientation=0)
     for (uint16_t row = 0; row < height; row++)
     {
-        for (uint16_t repeatY = 0; repeatY < 3; repeatY++) // Vertical scaling (draw each row twice)
+        for (uint16_t repeatY = 0; repeatY < 2; repeatY++) // Vertical scaling
         {
             for (uint16_t col = 0; col < width; col++)
             {
-                // Calculate the index for the non-flipped image
-                uint16_t pixelIndex = row * width + col; 
-                Colour = Image[pixelIndex];
-
-                for (uint16_t repeatX = 0; repeatX < 3; repeatX++) // Horizontal scaling (draw each pixel twice)
+                for (uint16_t repeatX = 0; repeatX < 2; repeatX++) // Horizontal scaling
                 {
+                    uint16_t pixelIndex = row * width + col;
+
+                    Colour = Image[pixelIndex];
+                    transferSPI16(Colour);
+                }
+            }
+        }
+    }
+}*/
+
+
+void putImageScaled(uint16_t x, uint16_t y, uint16_t width, uint16_t height, const uint16_t *Image, uint16_t scale)
+{
+    uint16_t Colour;
+
+    // Adjust aperture to scaled width and height
+    openAperture(x, y, x + (width * scale) - 1, y + (height * scale) - 1);
+    DCHigh();
+
+    for (uint16_t row = 0; row < height; row++)
+    {
+        for (uint16_t repeatY = 0; repeatY < scale; repeatY++) // Vertical scaling
+        {
+            for (uint16_t col = 0; col < width; col++)
+            {
+                for (uint16_t repeatX = 0; repeatX < scale; repeatX++) // Horizontal scaling
+                {
+                    // Direct pixel index
+                    uint16_t pixelIndex = row * width + col;
+
+                    Colour = Image[pixelIndex];
                     transferSPI16(Colour);
                 }
             }
         }
     }
 }
-
 
 
 
@@ -730,6 +736,107 @@ void putImageX2(uint16_t x, uint16_t y, uint16_t width, uint16_t height, const u
     }
 }
 
+void putEnemyImage(uint16_t x, uint16_t y, uint16_t width, uint16_t height, const uint16_t *Image, uint16_t index)
+{
+    uint16_t Colour;
+    uint32_t offset = 0;
+
+    // Set drawing area
+    openAperture(x, y, x + width - 1, y + height - 1);
+    DCHigh();
+
+    // Draw image row by row
+    for (uint16_t row = 0; row < height; row++)
+    {
+        offset = row * width;
+        for (uint16_t col = 0; col < width; col++)
+        {
+            Colour = Image[offset + col];
+            if(Colour == 57095)
+            {
+                transferSPI16(Colour + (57095*index));
+            }
+            else if (Colour == 7936)
+            {
+                transferSPI16(Colour + (7936*index));
+            }
+            else
+            {
+                transferSPI16(Colour);
+            }
+        }
+    }
+}
+
+
+/*
+void putImageTest(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *Image)
+{
+    uint16_t Colour;
+	uint32_t offset = 0;
+    openAperture(x, y, x + w - 1, y + h - 1);
+    DCHigh();
+    for (y = 0; y < h; y++)
+    {
+        offset=y*w;
+        for (x = 0; x < w; x++)
+        {
+                Colour = Image[offset+x];
+                transferSPI16(Colour);
+        }
+    }
+}
+
+
+
+void putImageX2test(uint16_t x, uint16_t y, uint16_t width, uint16_t height, const uint16_t *Image, int hOrientation, int vOrientation)
+{
+    uint16_t Colour;
+    uint32_t offset = 0;
+    // Adjust aperture to double width and height
+    openAperture(x, y, x + (width * 2) - 1, y + (height * 2) - 1);
+    DCHigh();
+
+    for (uint16_t row = 0; row < height; row++)
+    {
+        for (uint16_t repeatY = 0; repeatY < 2; repeatY++) // Vertical scaling
+        {
+            for (uint16_t col = 0; col < width; col++)
+            {
+                for (uint16_t repeatX = 0; repeatX < 2; repeatX++) // Horizontal scaling
+                {
+                    uint16_t pixelIndex;
+
+                    if (hOrientation == 0)
+                    {
+                        if (vOrientation == 0)
+                            pixelIndex = row * width + col;
+                        else
+                            pixelIndex = (height - row - 1) * width + col;
+                    }
+                    else
+                    {
+                        if (vOrientation == 0)
+                            pixelIndex = row * width + (width - col - 1);
+                        else
+                            pixelIndex = (height - row - 1) * width + (width - col - 1);
+                    }
+
+                    Colour = Image[pixelIndex];
+
+                    if (Colour == 0)
+                    {
+                        transferSPI16_2();
+                    }
+                    else
+                    {
+                        transferSPI16(Colour);
+                    }
+                }
+            }
+        }
+    }
+}
 
 void putImageScaled(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t *Image, uint8_t scale)
 {
@@ -778,7 +885,7 @@ void putImageScaled(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16
     printNumber(y_start, 5, 25, 0xffffff, 0);
     printNumber(destWidth, 5, 35, 0xffffff, 0);
     printNumber(destHeight, 5, 45, 0xffffff, 0);
-    delay(4000);*/
+    delay(4000);
     // We loop over the destination coordinates (the large area)
     for (uint16_t dy = 0; dy < destHeight; dy++) // dy is destination y
     {
@@ -867,6 +974,6 @@ void putImageScaled2(int16_t x, int16_t y, uint16_t w, uint16_t h, const uint16_
     }
 }
 
-
+*/
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
